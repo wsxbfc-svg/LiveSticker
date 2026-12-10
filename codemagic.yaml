@@ -1,0 +1,41 @@
+workflows:
+  livesticker_unsigned_ipa:
+    name: LiveSticker - unsigned iOS IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate --spec project.yml
+      - name: Build unsigned iOS app
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project LiveSticker.xcodeproj \
+            -scheme LiveSticker \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package unsigned IPA for local re-signing
+        script: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/LiveSticker.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -qry ../LiveSticker-unsigned.ipa Payload
+          cd ../..
+          test -s build/LiveSticker-unsigned.ipa
+    artifacts:
+      - build/LiveSticker-unsigned.ipa
+      - build/DerivedData/Build/Products/Release-iphoneos/LiveSticker.app/**
