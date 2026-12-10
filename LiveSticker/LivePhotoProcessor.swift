@@ -1,5 +1,4 @@
 import Foundation
-import Combine
 import Photos
 import AVFoundation
 import Vision
@@ -55,7 +54,7 @@ final class LivePhotoProcessor: ObservableObject {
         for index in 0..<frameCount {
             try Task.checkCancellation()
             let time = CMTime(seconds: Double(index) / Double(fps), preferredTimescale: 600)
-            let (frame, _) = try generator.copyCGImage(at: time, actualTime: nil)
+            let frame = try generator.copyCGImage(at: time, actualTime: nil)
             let cutout = try foregroundCutout(from: frame)
             let final = renderSticker(cutout, caption: caption, style: style, textAtTop: textAtTop)
             let frameProps: [CFString: Any] = [
@@ -70,7 +69,7 @@ final class LivePhotoProcessor: ObservableObject {
     }
 
     private func writeResource(_ resource: PHAssetResource, to url: URL) async throws {
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let options = PHAssetResourceRequestOptions()
             options.isNetworkAccessAllowed = true
             PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options) { error in
